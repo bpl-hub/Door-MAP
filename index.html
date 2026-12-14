@@ -245,17 +245,24 @@ const ENDPOINT="https://script.google.com/macros/s/AKfycbxCtqZMnZVKEjDUIPpDDHNmN
 let pass="";
 const setSync=(m,bad)=>{const e=$("sync");e.textContent=m;e.className=bad?"warn":""};
 function syncIdle(){setSync(ENDPOINT?"เชื่อมต่อแล้ว กดบันทึกแล้วขึ้นเว็บอัตโนมัติ":"ยังไม่ได้ต่อเซิร์ฟเวอร์ แก้แล้วจะเก็บในเครื่องนี้เท่านั้น",!ENDPOINT)}
-async function pull(){
-  if(!ENDPOINT||store.get("dirty")) return;
+async function fetchLatest(){
+  if(!ENDPOINT) return null;
   try{
     const r=await fetch(ENDPOINT+"?t="+Date.now(),{cache:"no-store"});
-    if(!r.ok) return;
+    if(!r.ok) return null;
     const j=await r.json();
-    if(!Array.isArray(j)||!j.length) return;
-    doors=clean(j);store.set("doors",JSON.stringify(doors));
-    if(!find(here)) here="";
-    dest=null;hits=[];drawList();drawMap();
-  }catch(e){}
+    return Array.isArray(j)&&j.length?clean(j):null;
+  }catch(e){return null}
+}
+async function pull(){
+  if(!ENDPOINT||store.get("dirty")||$("dlg").open) return;
+  const a=await fetchLatest();
+  if(!a||JSON.stringify(a)===JSON.stringify(doors)) return;
+  doors=a;store.set("doors",JSON.stringify(doors));
+  if(!find(here)) here="";
+  drawList();
+  const q=$("q").value;
+  if(q.trim()) run(q); else {hits=[];dest=null;drawMap()}
 }
 async function push(){
   if(!ENDPOINT){setSync("บันทึกในเครื่องนี้แล้ว (ยังไม่ได้ต่อเซิร์ฟเวอร์)",true);return}
@@ -266,6 +273,12 @@ async function push(){
     if(j.ok){store.set("dirty","");setSync("บันทึกขึ้นเว็บแล้ว ✓ ทุกเครื่องเห็นเมื่อเปิดหน้าใหม่")}
     else setSync(j.error==="pass"?"รหัสไม่ถูกต้อง บันทึกไม่สำเร็จ":"บันทึกขึ้นเว็บไม่สำเร็จ",true);
   }catch(e){setSync("บันทึกขึ้นเว็บไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง (เก็บในเครื่องนี้แล้ว)",true)}
+}
+async function commit(op){
+  const latest=await fetchLatest();   // รวมกับข้อมูลล่าสุดจากคนอื่นก่อนบันทึก
+  if(latest) doors=latest;
+  op();
+  save();
 }
 function save(){
   sortDoors(doors);
@@ -290,13 +303,19 @@ $("form").onsubmit=e=>{
   e.preventDefault();
   const v={d:$("fd").value.trim().toUpperCase(),t:$("ft").value,c:$("fc").value.toUpperCase().split(/[\s,\/]+/).filter(Boolean),p:$("fp").value.trim(),h:$("fh").value.trim(),n:$("fn").value.trim()};
   if(!v.d) return;
-  if(doors.some(x=>x!==editing&&x.d===v.d)){alert("มีประตู "+v.d+" อยู่แล้ว");return}
-  const dup=doors.filter(x=>x!==editing&&x.c.some(c=>v.c.includes(c))).map(x=>x.d);
+  const oldD=editing?editing.d:null;
+  if(doors.some(x=>x.d!==oldD&&x.d===v.d)){alert("มีประตู "+v.d+" อยู่แล้ว");return}
+  const dup=doors.filter(x=>x.d!==oldD&&x.c.some(c=>v.c.includes(c))).map(x=>x.d);
   if(dup.length&&!confirm("รหัสนี้มีที่ประตู "+dup.join(", ")+" ด้วย บันทึกต่อไหม")) return;
-  if(editing){if(here===editing.d){here=v.d;store.set("here",here)}Object.assign(editing,v)}else doors.push(v);
-  $("dlg").close();save();
+  if(oldD&&here===oldD){here=v.d;store.set("here",here)}
+  $("dlg").close();
+  commit(()=>{doors=doors.filter(x=>x.d!==oldD&&x.d!==v.d);doors.push(v)});
 };
-$("del").onclick=()=>{if(confirm("ลบประตู "+editing.d+" ?")){doors=doors.filter(x=>x!==editing);if(!doors.length)doors=clean(structuredClone(DEFAULTS));$("dlg").close();save()}};
+$("del").onclick=()=>{
+  if(!confirm("ลบประตู "+editing.d+" ?")) return;
+  const d=editing.d;$("dlg").close();
+  commit(()=>{doors=doors.filter(x=>x.d!==d);if(!doors.length)doors=clean(structuredClone(DEFAULTS))});
+};
 function tab(edit){
   if(edit){syncIdle();pull()}
   $("viewMap").hidden=edit;$("viewEdit").hidden=!edit;
@@ -315,6 +334,11 @@ $("pwForm").onsubmit=e=>{
 };
 $("pwCancel").onclick=()=>$("pwDlg").close();
 drawList();drawMap();syncIdle();pull();
+function tick(){ if(store.get("dirty")&&ENDPOINT) push(); else pull() }
+setInterval(tick,15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
+addEventListener("online",tick);
+addEventListener("focus",tick);
 </script>
 </body>
 </html>
