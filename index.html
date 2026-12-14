@@ -241,7 +241,7 @@ function drawList(){
   $("list").innerHTML=doors.map(x=>'<div class="row"><div class="door">'+esc(x.d)+'</div><div class="codes">'+x.c.map(c=>'<span class="code">'+esc(c)+"</span>").join("")+'</div><div class="info">'+esc(x.p)+"<small>"+esc(x.h)+"</small>"+(x.n?'<small class="warn">'+esc(x.n)+"</small>":"")+'</div><button data-edit="'+esc(x.d)+'">แก้</button></div>').join("");
 }
 // วาง URL ของ Apps Script (ลงท้ายด้วย /exec) ตรงนี้ครั้งเดียวทั้งเว็บ
-const ENDPOINT="";
+const ENDPOINT="https://script.google.com/macros/s/AKfycbxCtqZMnZVKEjDUIPpDDHNmNCeunKNU2gzcVWv_KWfThkRU3sMwWTrz42kV-4Gb4nnKtA/exec";
 let pass="";
 const setSync=(m,bad)=>{const e=$("sync");e.textContent=m;e.className=bad?"warn":""};
 function syncIdle(){setSync(ENDPOINT?"เชื่อมต่อแล้ว กดบันทึกแล้วขึ้นเว็บอัตโนมัติ":"ยังไม่ได้ต่อเซิร์ฟเวอร์ แก้แล้วจะเก็บในเครื่องนี้เท่านั้น",!ENDPOINT)}
