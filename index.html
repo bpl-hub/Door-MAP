@@ -77,19 +77,8 @@
 <main id="viewEdit" hidden>
   <div class="acts"><button id="add" class="primary">+ เพิ่มประตู</button></div>
   <div id="list"></div>
-  <div class="card">
-    <b>บันทึกขึ้นเว็บ</b>
-    <p id="sync">ยังไม่ได้เชื่อมต่อ</p>
-    <div class="acts"><button id="tok">ตั้งค่าโทเคน (ทำครั้งเดียวต่อเครื่อง)</button></div>
-  </div>
+  <div class="card"><b>บันทึกขึ้นเว็บ</b><p id="sync"></p></div>
 </main>
-
-<dialog id="tokDlg">
-  <form id="tokForm">
-    <label>GitHub token (สิทธิ์ Contents: Read and write เฉพาะ repo Door-MAP)<input id="tokIn" type="password" autocomplete="off"></label>
-    <div class="acts"><button type="submit" class="primary">บันทึก</button><button type="button" id="tokDel">ลบโทเคนออกจากเครื่องนี้</button><button type="button" id="tokCancel">ปิด</button></div>
-  </form>
-</dialog>
 
 <dialog id="pwDlg">
   <form id="pwForm">
@@ -251,43 +240,32 @@ $("overview").onclick=e=>{
 function drawList(){
   $("list").innerHTML=doors.map(x=>'<div class="row"><div class="door">'+esc(x.d)+'</div><div class="codes">'+x.c.map(c=>'<span class="code">'+esc(c)+"</span>").join("")+'</div><div class="info">'+esc(x.p)+"<small>"+esc(x.h)+"</small>"+(x.n?'<small class="warn">'+esc(x.n)+"</small>":"")+'</div><button data-edit="'+esc(x.d)+'">แก้</button></div>').join("");
 }
-const REPO="bpl-hub/Door-MAP", FILE="data.json", API="https://api.github.com/repos/"+REPO+"/contents/"+FILE;
-const b64=t=>btoa(unescape(encodeURIComponent(t)));
+// วาง URL ของ Apps Script (ลงท้ายด้วย /exec) ตรงนี้ครั้งเดียวทั้งเว็บ
+const ENDPOINT="";
+let pass="";
 const setSync=(m,bad)=>{const e=$("sync");e.textContent=m;e.className=bad?"warn":""};
-const token=()=>store.get("ghToken")||"";
-function syncIdle(){if(store.get("dirty")&&token()){push();return}setSync(token()?"เชื่อมต่อแล้ว กดบันทึกแล้วขึ้นเว็บอัตโนมัติ":"ยังไม่ได้เชื่อมต่อ แก้แล้วจะเก็บในเครื่องนี้เท่านั้น กดปุ่มด้านล่างเพื่อตั้งค่า",!token())}
+function syncIdle(){setSync(ENDPOINT?"เชื่อมต่อแล้ว กดบันทึกแล้วขึ้นเว็บอัตโนมัติ":"ยังไม่ได้ต่อเซิร์ฟเวอร์ แก้แล้วจะเก็บในเครื่องนี้เท่านั้น",!ENDPOINT)}
 async function pull(){
-  if(store.get("dirty")) return;
+  if(!ENDPOINT||store.get("dirty")) return;
   try{
-    const t=token();
-    const r=t?await fetch(API+"?ref=main&t="+Date.now(),{headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github.raw+json"},cache:"no-store"})
-             :await fetch("https://raw.githubusercontent.com/"+REPO+"/main/"+FILE+"?t="+Date.now(),{cache:"no-store"});
+    const r=await fetch(ENDPOINT+"?t="+Date.now(),{cache:"no-store"});
     if(!r.ok) return;
-    const a=clean(await r.json());
-    doors=a;store.set("doors",JSON.stringify(a));
+    const j=await r.json();
+    if(!Array.isArray(j)||!j.length) return;
+    doors=clean(j);store.set("doors",JSON.stringify(doors));
     if(!find(here)) here="";
     dest=null;hits=[];drawList();drawMap();
   }catch(e){}
 }
 async function push(){
-  if(!token()){setSync("บันทึกในเครื่องนี้แล้ว แต่ยังไม่ขึ้นเว็บ ต้องตั้งค่าโทเคนก่อน",true);$("tokDlg").showModal();return}
+  if(!ENDPOINT){setSync("บันทึกในเครื่องนี้แล้ว (ยังไม่ได้ต่อเซิร์ฟเวอร์)",true);return}
   setSync("กำลังบันทึกขึ้นเว็บ…");
-  const h={Authorization:"Bearer "+token(),Accept:"application/vnd.github+json"};
   try{
-    for(let i=0;i<3;i++){
-      let sha;
-      const g=await fetch(API+"?ref=main&t="+Date.now(),{headers:h,cache:"no-store"});
-      if(g.ok) sha=(await g.json()).sha; else if(g.status!==404) throw g.status;
-      const body={message:"Update doors",content:b64(JSON.stringify(doors)),branch:"main"};
-      if(sha) body.sha=sha;
-      const p=await fetch(API,{method:"PUT",headers:h,body:JSON.stringify(body)});
-      if(p.ok){store.set("dirty","");setSync("บันทึกขึ้นเว็บแล้ว ✓ เครื่องอื่นจะเห็นภายใน 1–5 นาที");return}
-      if(p.status!==409&&p.status!==422) throw p.status;
-    }
-    throw 409;
-  }catch(c){
-    setSync(c===401||c===403||c===404?"โทเคนใช้ไม่ได้หรือไม่มีสิทธิ์ (รหัส "+c+") บันทึกในเครื่องนี้แล้วแต่ยังไม่ขึ้นเว็บ":"บันทึกขึ้นเว็บไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง",true);
-  }
+    const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({pass,data:doors})});
+    const j=await r.json();
+    if(j.ok){store.set("dirty","");setSync("บันทึกขึ้นเว็บแล้ว ✓ ทุกเครื่องเห็นเมื่อเปิดหน้าใหม่")}
+    else setSync(j.error==="pass"?"รหัสไม่ถูกต้อง บันทึกไม่สำเร็จ":"บันทึกขึ้นเว็บไม่สำเร็จ",true);
+  }catch(e){setSync("บันทึกขึ้นเว็บไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง (เก็บในเครื่องนี้แล้ว)",true)}
 }
 function save(){
   sortDoors(doors);
@@ -319,11 +297,6 @@ $("form").onsubmit=e=>{
   $("dlg").close();save();
 };
 $("del").onclick=()=>{if(confirm("ลบประตู "+editing.d+" ?")){doors=doors.filter(x=>x!==editing);if(!doors.length)doors=clean(structuredClone(DEFAULTS));$("dlg").close();save()}};
-$("tok").onclick=()=>{$("tokIn").value="";$("tokDlg").showModal()};
-$("tokCancel").onclick=()=>$("tokDlg").close();
-$("tokDel").onclick=()=>{try{localStorage.removeItem("ghToken")}catch(e){}$("tokDlg").close();syncIdle()};
-$("tokForm").onsubmit=e=>{e.preventDefault();const v=$("tokIn").value.trim();if(!v)return;store.set("ghToken",v);$("tokDlg").close();if(store.get("dirty")) push(); else {syncIdle();pull()}};
-
 function tab(edit){
   if(edit){syncIdle();pull()}
   $("viewMap").hidden=edit;$("viewEdit").hidden=!edit;
@@ -337,7 +310,7 @@ $("tabEdit").onclick=()=>{
 };
 $("pwForm").onsubmit=e=>{
   e.preventDefault();
-  if($("pw").value==="Flash123"){unlocked=true;$("pwDlg").close();tab(true)}
+  if($("pw").value==="Flash123"){unlocked=true;pass=$("pw").value;$("pwDlg").close();tab(true)}
   else{$("pwErr").hidden=false;$("pw").select()}
 };
 $("pwCancel").onclick=()=>$("pwDlg").close();
