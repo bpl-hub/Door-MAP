@@ -17,6 +17,9 @@
   input,select,textarea{background:#fff;border:1px solid #bbb;min-width:0}
   main{max-width:520px;margin:0 auto;padding:8px 10px}
   #viewMap{padding-bottom:20px}
+  #refresh{width:100%;display:block;margin:0 0 10px;padding:18px 12px;font-size:22px;font-weight:700;background:#ffd400;border-radius:14px;box-shadow:0 2px 0 #b89b00}
+  #refresh small{display:block;font-size:13px;font-weight:400;margin-top:2px;color:#444}
+  #refresh:active{transform:translateY(2px);box-shadow:none}
   .bar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
   .bar input{flex:1;width:0}
   .card{background:#fff;border-radius:14px;padding:8px;margin-bottom:8px}
@@ -62,6 +65,7 @@
 </nav></header>
 
 <main id="viewMap">
+  <button id="refresh">🔄 รีเฟรชข้อมูลล่าสุด<small id="rtime"></small></button>
   <div class="bar">
     <label for="here">ฉันอยู่</label>
     <select id="here"></select>
@@ -248,12 +252,28 @@ function syncIdle(){setSync(ENDPOINT?"เชื่อมต่อแล้ว �
 async function fetchLatest(){
   if(!ENDPOINT) return null;
   try{
-    const r=await fetch(ENDPOINT+"?t="+Date.now(),{cache:"no-store"});
+    const r=await fetch(ENDPOINT+"?t="+Date.now(),{cache:"no-store",signal:AbortSignal.timeout(15000)});
     if(!r.ok) return null;
     const j=await r.json();
     return Array.isArray(j)&&j.length?clean(j):null;
   }catch(e){return null}
 }
+async function manualRefresh(){
+  const b=$("refresh"),t=$("rtime");
+  b.disabled=true;t.textContent="กำลังโหลด…";
+  if(store.get("dirty")&&ENDPOINT) await push();
+  const a=await fetchLatest();
+  if(a&&!store.get("dirty")){
+    doors=a;store.set("doors",JSON.stringify(doors));
+    if(!find(here)) here="";
+    drawList();
+    const q=$("q").value;
+    if(q.trim()) run(q); else {hits=[];dest=null;drawMap()}
+    t.textContent="อัปเดตล่าสุด "+new Date().toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  }else t.textContent=ENDPOINT?"โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง":"ยังไม่ได้ต่อเซิร์ฟเวอร์";
+  b.disabled=false;
+}
+$("refresh").onclick=manualRefresh;
 async function pull(){
   if(!ENDPOINT||store.get("dirty")||$("dlg").open) return;
   const a=await fetchLatest();
