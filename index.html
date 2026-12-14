@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แมพประตูดร็อป</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Leelawadee UI","Noto Sans Thai",system-ui,sans-serif;background:#f4f4f1;color:#161616}
+  [hidden]{display:none!important}
+  header{background:#161616;padding:6px 10px}
+  nav{display:flex;gap:8px;max-width:900px;margin:0 auto}
+  nav button{flex:1;background:#333;color:#fff}
+  nav button.on{background:#ffd400;color:#161616;font-weight:700}
+  button,input,select,textarea{font:inherit;font-size:16px;border:0;border-radius:10px;padding:10px 12px;color:#161616}
+  button{cursor:pointer;background:#e4e4df}
+  input,select,textarea{background:#fff;border:1px solid #bbb;min-width:0}
+  main{max-width:520px;margin:0 auto;padding:8px 10px}
+  #viewMap{padding-bottom:20px}
+  .bar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .bar input{flex:1;width:0}
+  .card{background:#fff;border-radius:14px;padding:8px;margin-bottom:8px}
+  #keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+  #keys button{padding:0;height:48px;font-size:19px;font-weight:700;background:#fff;border:1px solid #bbb}
+  #keys button.on{background:#161616;color:#ffd400;border-color:#161616}
+  #overview{width:100%;display:block;touch-action:manipulation;cursor:pointer}
+  #result{display:flex;gap:8px;margin-bottom:8px}
+  .hit{flex:1;min-width:0;background:#ffd400;border-radius:14px;padding:8px 12px;overflow-wrap:anywhere}
+  .hit b{display:block;font-size:34px;line-height:1.2}
+  .hit span{display:block;font-size:14px}
+  .hit.sel{outline:4px solid #161616;outline-offset:-4px}
+  #result .card{flex:1;margin:0}
+  #strip{overflow-x:auto;background:#fff;border-radius:14px;padding:10px 6px;margin-top:8px}
+  #cols{display:flex;align-items:stretch;width:max-content}
+  .col{width:76px;padding:0 2px 6px;border-radius:8px;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;line-height:1.25}
+  .flag{align-self:stretch;height:52px;position:relative;border-bottom:4px solid #c33}
+  .flag::before{content:"";position:absolute;left:50%;bottom:0;height:46px;border-left:3px solid #c33}
+  .flag i{position:absolute;left:50%;top:4px;background:#c33;color:#fff;font-style:normal;font-weight:700;font-size:15px;padding:1px 6px;border-radius:0 5px 5px 0}
+  .col.in .flag i{background:#777}
+  .col.on{background:#fff3a6;outline:3px solid #161616}
+  .col.me{background:#d8ecff}
+  .code{background:#ffd400;border-radius:5px;padding:1px 6px;font-weight:700;font-size:14px}
+  #heard{text-align:center;color:#555;font-size:13px;margin-top:6px}
+  .row{display:flex;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:6px}
+  .door{flex:0 0 52px;font-size:21px;font-weight:700;text-align:center}
+  .codes{flex:0 0 76px;display:flex;flex-wrap:wrap;gap:4px}
+  .info{flex:1;min-width:0;overflow-wrap:anywhere}
+  .info small{display:block;color:#666}
+  .warn{color:#a33!important}
+  dialog{border:0;border-radius:14px;width:min(420px,92vw);padding:16px}
+  dialog label{display:block;margin-bottom:8px;font-size:14px}
+  dialog label>*{display:block;width:100%;margin-top:2px}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .primary{background:#ffd400;font-weight:700}
+  #json{width:100%;height:120px;font-size:12px}
+</style>
+</head>
+<body>
+<header><nav>
+  <button id="tabMap" class="on">แมพ</button>
+  <button id="tabEdit">แก้ไข</button>
+</nav></header>
+
+<main id="viewMap">
+  <div class="bar">
+    <label for="here">ฉันอยู่</label>
+    <select id="here"></select>
+    <input id="q" placeholder="จังหวัด / รหัส" autocomplete="off" aria-label="ค้นหาจังหวัดหรือรหัส">
+  </div>
+  <div id="result" aria-live="polite"></div>
+  <div class="card"><svg id="overview" viewBox="0 0 360 140" role="img" aria-label="เส้นทางจากจุดที่อยู่ไปประตูปลายทาง"></svg></div>
+  <div id="keys"></div>
+  <div id="heard" aria-live="polite">แตะรหัส หรือพิมพ์ค้นหา</div>
+  <div id="strip"><div id="cols"></div></div>
+</main>
+
+<main id="viewEdit" hidden>
+  <div class="acts"><button id="add" class="primary">+ เพิ่มประตู</button></div>
+  <div id="list"></div>
+  <div class="card">
+    <b>ย้ายข้อมูลไปเครื่องอื่น</b>
+    <p>ที่แก้ไขจะจำไว้ในเครื่องนี้เท่านั้น กด “ดึงข้อมูล” แล้วคัดลอกข้อความไปวางอีกเครื่อง จากนั้นกด “นำเข้า”</p>
+    <textarea id="json" aria-label="ข้อมูลประตู"></textarea>
+    <div class="acts">
+      <button id="exp">ดึงข้อมูล</button>
+      <button id="imp">นำเข้า</button>
+      <button id="reset">คืนค่าเริ่มต้น</button>
+    </div>
+  </div>
+</main>
+
+<dialog id="pwDlg">
+  <form id="pwForm">
+    <label>ใส่รหัสเพื่อเข้าส่วนแก้ไข <input id="pw" type="password" autocomplete="off"></label>
+    <div id="pwErr" class="warn" hidden>รหัสไม่ถูกต้อง</div>
+    <div class="acts"><button type="submit" class="primary">เข้า</button><button type="button" id="pwCancel">ยกเลิก</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <label>ประตู <input id="fd" required placeholder="เช่น 30 หรือ 30A"></label>
+    <label>ประเภท <select id="ft"><option value="out">ปลายทาง (OUT)</option><option value="in">IN</option><option value="sign">ป้ายบอกทาง</option></select></label>
+    <label>รหัส (เว้นวรรคถ้ามีหลายตัว) <input id="fc" autocapitalize="characters"></label>
+    <label>จังหวัด / ข้อความ <input id="fp"></label>
+    <label>รหัสฮับบนป้าย <input id="fh"></label>
+    <label>หมายเหตุ <input id="fn"></label>
+    <div class="acts">
+      <button type="submit" class="primary">บันทึก</button>
+      <button type="button" id="cancel">ยกเลิก</button>
+      <button type="button" id="del">ลบ</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+// d=ประตู, t=ประเภท, c=รหัส, p=จังหวัด/ข้อความ, h=รหัสฮับ, n=หมายเหตุ
+const out=(d,c,p,h,n="")=>({d,t:"out",c:c.split(" "),p,h,n});
+const inn=(d,p,n="")=>({d,t:"in",c:[],p,h:"",n});
+const DEFAULTS=[
+ out("1","RR","พิษณุโลก","37-PHS"), out("2","V","ลำปาง","06-NO2"), out("3","P","เชียงใหม่","07-NO3"),
+ out("4","FF FO","นครราชสีมา","02-NE1"), out("5","Q","เชียงราย","08-NO4"), out("6","K","บุรีรัมย์","20-NE6"),
+ out("7","C","วังน้อย","16 Central"), out("8","A","ลาซาล","05-LAS"),
+ {d:"9",t:"sign",c:[],p:"ป้ายบอกทาง ← โซน LH1",h:"",n:"รอยืนยันว่าเป็นฝั่ง IN"},
+ inn("10","ป้ายบอกทาง โซน LH2 →"),
+ out("11","E","พานทอง","19-EA1"), out("12","R","พิษณุโลก","17-NO5"), out("13","N","นครสวรรค์","04-NO1"),
+ out("14","BB","วังน้อย","65-WNO"), out("15","I","อุบลราชธานี","11-NE4"),
+ inn("16","IN BOUND 1"), inn("17","IN BOUND 2"), inn("18","IN BOUND 3"), inn("19A","IN BOUND 4"), inn("19B","IN BOUND 5"),
+ inn("20","IN BOUND 6"), inn("21","IN BOUND 7"), inn("22A","IN BOUND 8"),
+ out("22B","U","ชุมพร","14-SO3","ตรวจตำแหน่งหน้างาน"), out("23","J","ยโสธร","15-NE5"),
+ out("24A","H","อุดรธานี","10-NE3","เสาบังรหัสบนป้าย"), out("24B","GG","ขอนแก่น","27-KKC"),
+ out("25","T","หาดใหญ่","12-SO2"), out("26","SS SO YO ZO","สุราษฎร์ธานี","38-URT"),
+ out("27","SK","สกลนคร","24-NE7"), out("28","B","วังน้อย","23-AYU"), out("29","GO","ขอนแก่น","09-NE2")
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+};
+const sortDoors=a=>a.sort((x,y)=>x.d.localeCompare(y.d,"en",{numeric:true}));
+function clean(a){
+  if(!Array.isArray(a)||!a.length) throw new Error("bad");
+  return sortDoors(a.map(x=>{
+    if(!x||!x.d) throw new Error("bad");
+    return {d:String(x.d),t:["out","in","sign"].includes(x.t)?x.t:"out",c:Array.isArray(x.c)?x.c.map(String):[],p:String(x.p||""),h:String(x.h||""),n:String(x.n||"")};
+  }));
+}
+function load(){
+  try{
+    const a=clean(JSON.parse(store.get("doors")));
+    // แก้ข้อมูลที่บันทึกไว้จากรุ่นก่อนซึ่งเติม O เกิน (เฉพาะค่าที่ยังไม่ได้แก้เอง)
+    if(!store.get("fixO")){
+      const old=[["2","VO","V"],["3","PO","P"],["5","QO","Q"],["6","KO","K"],["7","CO","C"],["8","AO","A"],["11","EO","E"],["12","RO","R"],["13","NO","N"],["15","IO","I"],["22B","UO","U"],["23","JO","J"],["24A","HO","H"],["25","TO","T"],["28","BO","B"]];
+      for(const [d,o,n] of old){const x=a.find(x=>x.d===d);if(x&&x.c.join(" ")===o)x.c=[n]}
+      store.set("doors",JSON.stringify(a));store.set("fixO","1");
+    }
+    return a;
+  }catch(e){return clean(structuredClone(DEFAULTS))}
+}
+let doors=load(), here=store.get("here")||"", dest=null, hits=[], editing=null;
+const find=d=>doors.find(x=>x.d===d);
+const idx=d=>doors.findIndex(x=>x.d===d);
+
+/* ---------- ค้นหา ---------- */
+const ALIAS={"โคราช":"นครราชสีมา","กรุงเทพ":"กรุงเทพมหานคร","กทม":"กรุงเทพมหานคร","อยุธยา":"พระนครศรีอยุธยา"};
+function search(q){
+  q=q.trim();for(const k in ALIAS)if(q.startsWith(k))q=ALIAS[k];
+  q=q.toUpperCase();
+  if(!q) return [];
+  let r=doors.filter(x=>x.c.includes(q));
+  if(!r.length&&q.length===1) r=doors.filter(x=>x.c.includes(q+q));
+  if(!r.length&&q.length>1) r=doors.filter(x=>x.t==="out"&&(x.p.toUpperCase().includes(q)||x.h.toUpperCase()===q));
+  if(!r.length&&/^\d+[AB]?$/.test(q)) r=doors.filter(x=>x.d===q||x.d.replace(/[AB]$/,"")===q);
+  return r;
+}
+const SOUNDS={"ดับเบิลยู":"W","ดับบลิว":"W","เอ็กซ์":"X","เอ็กซ":"X","เอช":"H","เฮช":"H","เอฟ":"F","เอส":"S","เอ็ม":"M","เอ็น":"N","แอล":"L","อาร์":"R","คิว":"Q","เค":"K","เจ":"J","จี":"G","ดี":"D","ที":"T","พี":"P","บี":"B","ซี":"C","วี":"V","ยู":"U","ไอ":"I","อาย":"I","อี":"E","เอ":"A","โอ":"O","วาย":"Y","แซด":"Z","โก":"GO","โซ":"SO","โย":"YO","อาร":"R"};
+const SOUND_KEYS=Object.keys(SOUNDS).sort((a,b)=>b.length-a.length);
+// แปลงคำพูดเป็นคำค้น: จังหวัด > เลขประตู > ตัวอักษร
+function parseSpeech(text){
+  const t=text.replace(/\s+/g,"");
+  const prov=doors.find(x=>x.t==="out"&&x.p&&t.includes(x.p.replace(/\s+/g,"")));
+  if(prov) return prov.p;
+  const num=t.match(/(?:ประตู|เบอร์)(\d+[ABab]?)/);
+  if(num) return num[1].toUpperCase();
+  let s=t.replace(/อันนี้|อันไหน|ตัวนี้|อยู่|ประตู|ตรงไหน|ที่ไหน|ไหน|รหัส|อะไร|ครับ|ค่ะ|คะ|ช่วย|หา|ไป|คือ|ของ|ละ|ล่ะ/g," ");
+  let letters="";
+  while(s){
+    const latin=s.match(/^[A-Za-z]+/);
+    if(latin){letters+=latin[0];s=s.slice(latin[0].length);continue}
+    const k=SOUND_KEYS.find(k=>s.startsWith(k));
+    if(k){letters+=SOUNDS[k];s=s.slice(k.length)}else s=s.slice(1);
+  }
+  return letters.toUpperCase();
+}
+
+/* ---------- แมพ ---------- */
+function walkText(to){
+  if(!find(here)) return "เลือก “ฉันอยู่ประตู” เพื่อดูเส้นทาง";
+  const n=parseInt(to,10)-parseInt(here,10);
+  if(!n) return to===here?"อยู่ประตูนี้แล้ว":"ประตูเดียวกัน อีกฝั่ง";
+  return (n>0?"เดินไปทางขวา → ":"เดินไปทางซ้าย ← ")+Math.abs(n)+" ประตู";
+}
+function drawOverview(){
+  const n=doors.length, x=i=>16+i*(328/Math.max(n-1,1)), line=66;
+  let s='<line x1="10" y1="'+line+'" x2="350" y2="'+line+'" stroke="#161616" stroke-width="3"/>';
+  doors.forEach((d,i)=>{s+='<line x1="'+x(i)+'" y1="'+(line-7)+'" x2="'+x(i)+'" y2="'+line+'" stroke="'+(d.t==="out"?"#c33":"#aaa")+'" stroke-width="3"/>'});
+  const txt=(px,py,t,size,fill="#161616",a="middle")=>'<text x="'+px+'" y="'+py+'" font-size="'+size+'" font-weight="700" text-anchor="'+a+'" fill="'+fill+'">'+esc(t)+"</text>";
+  const t=dest&&find(dest), me=find(here);
+  // ไม่แสดงเลขปลายเส้นถ้าเป็นประตูปลายทาง จะได้ไม่ทับเส้นทาง
+  if(doors[0]!==t) s+=txt(10,line+17,doors[0].d,11,"#666","start");
+  if(doors[n-1]!==t) s+=txt(350,line+17,doors[n-1].d,11,"#666","end");
+  const mx=me?x(idx(here)):180, my=112;
+  if(t){
+    const tx=x(idx(dest)), lx=Math.min(Math.max(tx,42),318);
+    if(me){
+      const dir=Math.sign(tx-mx), bend=Math.min(30,Math.abs(tx-mx));
+      s+='<path d="M'+mx+" "+my+" L"+mx+" 92 L"+(tx-dir*bend)+" 92 Q"+tx+" 92 "+tx+" "+(line+6)+'" fill="none" stroke="#c33" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 6"/>';
+    }
+    s+='<line x1="'+tx+'" y1="'+line+'" x2="'+tx+'" y2="30" stroke="#c33" stroke-width="3"/>';
+    s+='<rect x="'+(lx-40)+'" y="2" width="80" height="44" rx="8" fill="#ffd400" stroke="#161616" stroke-width="2"/>';
+    s+=txt(lx,21,"ประตู "+t.d,16)+txt(lx,40,t.c.join(" ")||"IN",t.c.length>2?11:16);
+  }
+  if(me){
+    const lx=Math.min(Math.max(mx,48),312);
+    s+='<circle cx="'+mx+'" cy="'+my+'" r="10" fill="#fff" stroke="#06c" stroke-width="5"/>'+txt(lx,136,"ฉันอยู่ "+me.d,13,"#06c");
+  }else s+=txt(180,110,"แตะที่เส้นเพื่อเลือกจุดที่อยู่",13,"#06c");
+  $("overview").innerHTML=s;
+}
+function drawMap(){
+  $("cols").innerHTML=doors.map(x=>'<button class="col'+(x.t==="out"?"":" in")+(x.d===dest?" on":"")+(x.d===here?" me":"")+'" data-d="'+esc(x.d)+'"><span class="flag"><i>'+esc(x.d)+"</i></span>"+
+    x.c.map(c=>'<span class="code">'+esc(c)+"</span>").join("")+
+    "<span>"+esc(x.t==="out"?x.p:x.t==="in"?(x.p.startsWith("IN BOUND")?x.p:"IN"):"ป้ายบอกทาง")+"</span>"+(x.d===here?"<b>● ฉันอยู่</b>":"")+"</button>").join("");
+  $("result").innerHTML=hits.map(d=>{const x=find(d);return '<div class="hit'+(d===dest&&hits.length>1?" sel":"")+'" data-d="'+esc(d)+'"><b>ประตู '+esc(d)+"</b><span>"+esc([x.c.join(" "),x.p].filter(Boolean).join(" · "))+"</span><span>"+esc(walkText(d))+"</span>"+(x.n?'<span class="warn">'+esc(x.n)+"</span>":"")+"</div>"}).join("")||'<div class="card">แตะรหัสเพื่อดูประตู</div>';
+  const codes=[...new Set(doors.flatMap(x=>x.c))].sort(), picked=dest?find(dest).c:[];
+  $("keys").innerHTML=codes.map(c=>'<button data-c="'+esc(c)+'"'+(picked.includes(c)?' class="on"':"")+">"+esc(c)+"</button>").join("");
+  $("here").innerHTML='<option value="">– เลือก –</option>'+doors.map(x=>"<option"+(x.d===here?" selected":"")+">"+esc(x.d)+"</option>").join("");
+  drawOverview();
+}
+function scrollTo_(d){
+  const el=[...$("cols").children].find(c=>c.dataset.d===d);
+  if(el) $("strip").scrollTo({left:el.offsetLeft-$("cols").offsetLeft-$("strip").clientWidth/2+el.clientWidth/2,behavior:"smooth"});
+}
+function choose(list){
+  hits=list.map(x=>x.d);
+  dest=hits[0]||null;
+  drawMap();
+  if(dest) scrollTo_(dest);
+}
+function setHere(d){here=d;store.set("here",d);drawMap()}
+function run(q){
+  const r=search(q);
+  choose(r);
+  if(q.trim()&&!r.length) $("result").innerHTML='<div class="card">ยังไม่มีข้อมูล “'+esc(q)+'” ถามหัวหน้างานก่อนลาก</div>';
+  return r;
+}
+$("q").oninput=e=>run(e.target.value);
+$("here").onchange=e=>setHere(e.target.value);
+$("cols").onclick=e=>{const b=e.target.closest(".col");if(b){$("q").value="";choose([find(b.dataset.d)])}};
+$("keys").onclick=e=>{const c=e.target.dataset.c;if(c){$("q").value="";run(c)}};
+$("result").onclick=e=>{
+  const h=e.target.closest(".hit");
+  if(h){dest=h.dataset.d;drawMap();scrollTo_(dest)}
+};
+$("overview").onclick=e=>{
+  const b=$("overview").getBoundingClientRect(), px=(e.clientX-b.left)*360/b.width;
+  const i=Math.round((px-16)/(328/Math.max(doors.length-1,1)));
+  setHere(doors[Math.min(Math.max(i,0),doors.length-1)].d);
+};
+
+/* ---------- แก้ไข ---------- */
+function drawList(){
+  $("list").innerHTML=doors.map(x=>'<div class="row"><div class="door">'+esc(x.d)+'</div><div class="codes">'+x.c.map(c=>'<span class="code">'+esc(c)+"</span>").join("")+'</div><div class="info">'+esc(x.p)+"<small>"+esc(x.h)+"</small>"+(x.n?'<small class="warn">'+esc(x.n)+"</small>":"")+'</div><button data-edit="'+esc(x.d)+'">แก้</button></div>').join("");
+}
+function save(){
+  sortDoors(doors);
+  if(!store.set("doors",JSON.stringify(doors))) alert("เครื่องนี้บันทึกไม่ได้ ปิดหน้าแล้วข้อมูลที่แก้จะหาย");
+  if(!find(here)) here="";
+  dest=null;hits=[];$("q").value="";
+  drawList();drawMap();
+}
+function openForm(x){
+  editing=x;
+  $("fd").value=x?x.d:"";$("ft").value=x?x.t:"out";$("fc").value=x?x.c.join(" "):"";
+  $("fp").value=x?x.p:"";$("fh").value=x?x.h:"";$("fn").value=x?x.n:"";
+  $("del").hidden=!x;
+  $("dlg").showModal();
+}
+$("list").onclick=e=>{const d=e.target.dataset.edit;if(d)openForm(find(d))};
+$("add").onclick=()=>openForm(null);
+$("cancel").onclick=()=>$("dlg").close();
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  const v={d:$("fd").value.trim().toUpperCase(),t:$("ft").value,c:$("fc").value.toUpperCase().split(/[\s,\/]+/).filter(Boolean),p:$("fp").value.trim(),h:$("fh").value.trim(),n:$("fn").value.trim()};
+  if(!v.d) return;
+  if(doors.some(x=>x!==editing&&x.d===v.d)){alert("มีประตู "+v.d+" อยู่แล้ว");return}
+  const dup=doors.filter(x=>x!==editing&&x.c.some(c=>v.c.includes(c))).map(x=>x.d);
+  if(dup.length&&!confirm("รหัสนี้มีที่ประตู "+dup.join(", ")+" ด้วย บันทึกต่อไหม")) return;
+  if(editing){if(here===editing.d){here=v.d;store.set("here",here)}Object.assign(editing,v)}else doors.push(v);
+  $("dlg").close();save();
+};
+$("del").onclick=()=>{if(confirm("ลบประตู "+editing.d+" ?")){doors=doors.filter(x=>x!==editing);if(!doors.length)doors=clean(structuredClone(DEFAULTS));$("dlg").close();save()}};
+$("exp").onclick=()=>{$("json").value=JSON.stringify(doors);$("json").select()};
+$("imp").onclick=()=>{
+  let next;
+  try{next=clean(JSON.parse($("json").value))}catch(e){alert("ข้อความที่วางไม่ถูกต้อง");return}
+  if(confirm("แทนที่ข้อมูลทั้งหมดด้วย "+next.length+" ประตูนี้ ?")){doors=next;save()}
+};
+$("reset").onclick=()=>{if(confirm("ล้างที่แก้ไว้ทั้งหมด กลับไปข้อมูลจากรูป ?")){doors=clean(structuredClone(DEFAULTS));save()}};
+
+function tab(edit){
+  $("viewMap").hidden=edit;$("viewEdit").hidden=!edit;
+  $("tabMap").classList.toggle("on",!edit);$("tabEdit").classList.toggle("on",edit);
+}
+$("tabMap").onclick=()=>tab(false);
+let unlocked=false;
+$("tabEdit").onclick=()=>{
+  if(unlocked){tab(true);return}
+  $("pw").value="";$("pwErr").hidden=true;$("pwDlg").showModal();$("pw").focus();
+};
+$("pwForm").onsubmit=e=>{
+  e.preventDefault();
+  if($("pw").value==="Flash123"){unlocked=true;$("pwDlg").close();tab(true)}
+  else{$("pwErr").hidden=false;$("pw").select()}
+};
+$("pwCancel").onclick=()=>$("pwDlg").close();
+drawList();drawMap();
+</script>
+</body>
+</html>
