@@ -51,6 +51,8 @@
   .info{flex:1;min-width:0;overflow-wrap:anywhere}
   .info small{display:block;color:#666}
   .warn{color:#a33!important}
+  .zt{display:block;font-size:11px;font-weight:700;color:#fff;border-radius:6px;margin-top:2px;padding:0 2px}
+  .zt.top{background:#06c}.zt.bot{background:#a35}
   dialog{border:0;border-radius:14px;width:min(420px,92vw);padding:16px}
   dialog label{display:block;margin-bottom:8px;font-size:14px}
   dialog label>*{display:block;width:100%;margin-top:2px}
@@ -98,6 +100,7 @@
   <form method="dialog" id="form">
     <label>ประตู <input id="fd" required placeholder="เช่น 30 หรือ 30A"></label>
     <label>ประเภท <select id="ft"><option value="out">ปลายทาง (OUT)</option><option value="in">IN</option><option value="sign">ป้ายบอกทาง</option></select></label>
+    <label>ฝั่ง (ใช้ในหน้า "ของบนรถ") <select id="fz"><option value="">ตามเลขประตู (1–15 บน / 22B–29 ล่าง)</option><option value="top">▲ บน</option><option value="bot">▼ ล่าง</option></select></label>
     <label>รหัส (เว้นวรรคถ้ามีหลายตัว) <input id="fc" autocapitalize="characters"></label>
     <label>จังหวัด / ข้อความ <input id="fp"></label>
     <label>รหัสฮับบนป้าย <input id="fh"></label>
@@ -126,7 +129,7 @@ function clean(a){
   if(!Array.isArray(a)||!a.length) throw new Error("bad");
   return sortDoors(a.map(x=>{
     if(!x||!x.d) throw new Error("bad");
-    return {d:String(x.d),t:["out","in","sign"].includes(x.t)?x.t:"out",c:Array.isArray(x.c)?x.c.map(String):[],p:String(x.p||""),h:String(x.h||""),n:String(x.n||"")};
+    return {d:String(x.d),t:["out","in","sign"].includes(x.t)?x.t:"out",c:Array.isArray(x.c)?x.c.map(String):[],p:String(x.p||""),h:String(x.h||""),n:String(x.n||""),z:["top","bot"].includes(x.z)?x.z:""};
   }));
 }
 function load(){
@@ -244,7 +247,7 @@ $("overview").onclick=e=>{
 
 /* ---------- แก้ไข ---------- */
 function drawList(){
-  $("list").innerHTML=doors.map(x=>'<div class="row"><div class="door">'+esc(x.d)+'</div><div class="codes">'+x.c.map(c=>'<span class="code">'+esc(c)+"</span>").join("")+'</div><div class="info">'+esc(x.p)+"<small>"+esc(x.h)+"</small>"+(x.n?'<small class="warn">'+esc(x.n)+"</small>":"")+'</div><button data-edit="'+esc(x.d)+'">แก้</button></div>').join("");
+  $("list").innerHTML=doors.map(x=>'<div class="row"><div class="door">'+esc(x.d)+(x.z?'<small class="zt '+x.z+'">'+(x.z==="top"?"▲บน":"▼ล่าง")+'</small>':'')+'</div><div class="codes">'+x.c.map(c=>'<span class="code">'+esc(c)+"</span>").join("")+'</div><div class="info">'+esc(x.p)+"<small>"+esc(x.h)+"</small>"+(x.n?'<small class="warn">'+esc(x.n)+"</small>":"")+'</div><button data-edit="'+esc(x.d)+'">แก้</button></div>').join("");
 }
 // วาง URL ของ Apps Script (ลงท้ายด้วย /exec) ตรงนี้ครั้งเดียวทั้งเว็บ
 const ENDPOINT="https://script.google.com/macros/s/AKfycbxCtqZMnZVKEjDUIPpDDHNmNCeunKNU2gzcVWv_KWfThkRU3sMwWTrz42kV-4Gb4nnKtA/exec";
@@ -314,7 +317,7 @@ function save(){
 function openForm(x){
   editing=x;
   $("fd").value=x?x.d:"";$("ft").value=x?x.t:"out";$("fc").value=x?x.c.join(" "):"";
-  $("fp").value=x?x.p:"";$("fh").value=x?x.h:"";$("fn").value=x?x.n:"";
+  $("fp").value=x?x.p:"";$("fh").value=x?x.h:"";$("fn").value=x?x.n:"";$("fz").value=x?(x.z||""):"";
   $("del").hidden=!x;
   $("dlg").showModal();
 }
@@ -323,7 +326,7 @@ $("add").onclick=()=>openForm(null);
 $("cancel").onclick=()=>$("dlg").close();
 $("form").onsubmit=e=>{
   e.preventDefault();
-  const v={d:$("fd").value.trim().toUpperCase(),t:$("ft").value,c:$("fc").value.toUpperCase().split(/[\s,\/]+/).filter(Boolean),p:$("fp").value.trim(),h:$("fh").value.trim(),n:$("fn").value.trim()};
+  const v={d:$("fd").value.trim().toUpperCase(),t:$("ft").value,c:$("fc").value.toUpperCase().split(/[\s,\/]+/).filter(Boolean),p:$("fp").value.trim(),h:$("fh").value.trim(),n:$("fn").value.trim(),z:$("fz").value};
   if(!v.d) return;
   const oldD=editing?editing.d:null;
   if(doors.some(x=>x.d!==oldD&&x.d===v.d)){alert("มีประตู "+v.d+" อยู่แล้ว");return}

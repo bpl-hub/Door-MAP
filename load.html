@@ -74,7 +74,7 @@ svg{display:block;width:100%}
 .gear{font:inherit;font-size:14px;border:1px solid #555;background:#222;color:#ffd400;border-radius:10px;padding:6px 10px;font-weight:700}
 dialog{border:0;border-radius:14px;width:min(380px,92vw);padding:16px}
 </style></head><body>
-<header><span style="display:flex;gap:10px;align-items:center"><a href="./" class="gear" style="text-decoration:none">◀ แมพ</a><span id="ttl">ของบนรถ</span></span><button class="gear" id="gear">⚙ ตั้งค่าบน/ล่าง</button></header>
+<header><span style="display:flex;gap:10px;align-items:center"><a href="./" class="gear" style="text-decoration:none">◀ แมพ</a><span id="ttl">ของบนรถ</span></span><button class="gear" id="gear" hidden>⚙</button></header>
 
 <div id="say" class="idle">แตะรหัส แล้วจะบอกว่าอยู่ประตูไหน</div>
 <main id="vPick">
@@ -136,7 +136,7 @@ buildCodes();
 const num=d=>parseInt(d,10);
 // โซน: บน = ประตู 1-15, ล่าง = 22B-29 (ช่วงกลาง 16-22A คือฝั่ง IN/วง)  *สมมติฐาน รอยืนยัน*
 let zones=JSON.parse(localStorage.getItem("zones")||"{}");
-const zoneOf=d=>zones[d]||(num(d)<=15?"top":"bot");
+const zoneOf=d=>{const o=DOORS.find(x=>x.d===d);return(o&&o.z)||(num(d)<=15?"top":"bot")}; // ตั้งในหน้าแก้ไข ช่อง "ฝั่ง"
 const saveZ=()=>localStorage.setItem("zones",JSON.stringify(zones));
 let cart=JSON.parse(localStorage.getItem("cart")||"{}"), hist=JSON.parse(localStorage.getItem("hist")||"[]");
 const save=()=>{localStorage.setItem("cart",JSON.stringify(cart));localStorage.setItem("hist",JSON.stringify(hist.slice(-200)))};
@@ -164,7 +164,7 @@ function show(v){
   $("vPick").hidden=v!=="pick";$("vStart").hidden=v!=="start";$("vSum").hidden=v!=="sum";$("vZone").hidden=v!=="zone";$("say").hidden=v!=="pick";
   $("barPick").hidden=v!=="pick";$("barSum").hidden=v==="pick";
   $("clrAll").hidden=v!=="sum";$("snack").hidden=true;
-  $("gear").hidden=v==="zone";
+  $("gear").hidden=true;
   $("ttl").textContent=v==="pick"?"ของบนรถ":v==="start"?"เลือกจุดเริ่ม":v==="zone"?"ตั้งค่าบน/ล่าง":"สรุปเส้นทาง";
   $("stopsWrap").hidden=v!=="sum";
   if(v==="zone")drawZone();
