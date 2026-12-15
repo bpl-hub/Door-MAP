@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ของบนรถ</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Leelawadee UI","Noto Sans Thai",system-ui,sans-serif;background:#f4f4f1;color:#161616;padding-bottom:96px}
+[hidden]{display:none!important}
+header{background:#161616;color:#ffd400;padding:12px 14px;font-weight:700;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+header small{color:#bbb;font-weight:400;font-size:12px}
+main{max-width:520px;margin:0 auto;padding:10px}
+.hint{font-size:13px;color:#555;margin:0 2px 8px}
+#keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.k{position:relative;background:#fff;border:2px solid #ccc;border-radius:14px;padding:26px 4px 10px;text-align:center;font:inherit;min-height:88px;user-select:none;touch-action:manipulation}
+.k b{display:block;font-size:26px;line-height:1.1}
+.k span{display:inline-block;white-space:nowrap;font-size:13px;font-weight:800;color:#fff;background:#161616;border-radius:8px;padding:2px 4px;margin-top:4px}
+.k.on{background:#ffd400;border-color:#161616}
+.k.on span{color:#ffd400;background:#161616}
+.k .n{position:absolute;top:-8px;right:-6px;background:#c33;color:#fff;border-radius:12px;min-width:26px;height:26px;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.k:active{transform:scale(.96)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#161616;padding:10px;display:flex;gap:8px;align-items:center;max-width:none}
+.bar .info{flex:1;color:#fff;font-size:14px;line-height:1.3}
+.bar .info b{color:#ffd400;font-size:20px}
+.btn{font:inherit;font-size:17px;font-weight:700;border:0;border-radius:12px;padding:14px 16px}
+.go{background:#ffd400;color:#161616;min-width:110px}
+.sec{background:#e4e4df;color:#161616}
+.undo{background:#333;color:#fff}
+/* สรุป */
+.zone{margin:10px 0 4px;padding:6px 10px;border-radius:8px;font-weight:700;color:#fff;display:flex;justify-content:space-between}
+.zone.top{background:#06c}.zone.bot{background:#a35}
+.stop{background:#fff;border-radius:14px;padding:10px;margin-bottom:6px;display:flex;gap:10px;align-items:center}
+.stop .no{flex:0 0 30px;height:30px;border-radius:50%;background:#161616;color:#ffd400;font-weight:700;display:flex;align-items:center;justify-content:center}
+.stop{border-left:10px solid #ccc;box-shadow:0 1px 3px #0002}
+.stop.top{border-left-color:#06c}.stop.bot{border-left-color:#a35}
+.stop .door{flex:0 0 72px;background:#ffd400;border:3px solid #161616;border-radius:12px;text-align:center;padding:6px 2px;box-shadow:0 3px 0 #161616}
+.stop .door b{font-size:34px;line-height:1.05;display:block;font-weight:900}
+.stop.next{background:#fff8c9;outline:4px solid #161616;outline-offset:-2px;box-shadow:0 6px 16px #0004;position:relative;margin-top:16px}
+.stop.next::before{content:"ไปประตูนี้ก่อน ▶";position:absolute;top:-13px;left:12px;background:#161616;color:#ffd400;font-weight:800;font-size:13px;border-radius:8px;padding:2px 10px}
+.stop.next .door{background:#ff0;transform:scale(1.06)}
+.stop .door small{font-size:11px}
+.stop .what{flex:1;min-width:0}
+.stop .what div{display:flex;flex-wrap:wrap;gap:4px}
+.chip{background:#161616;color:#ffd400;border-radius:6px;padding:1px 7px;font-weight:700;font-size:14px}
+.stop .go2{font-size:12px;color:#666;margin-top:3px}
+.tot{font-size:20px;font-weight:800;min-width:26px;text-align:right}
+.bigmap{background:#fff;border-radius:14px;padding:8px;margin-bottom:6px}
+svg{display:block;width:100%}
+.start{background:#d8ecff;border-radius:12px;padding:8px 10px;margin-bottom:6px;font-size:14px}
+#say{position:sticky;top:0;z-index:5;background:#fff3a6;border-bottom:3px solid #161616;padding:10px 14px;font-size:20px;font-weight:700;min-height:56px;display:flex;align-items:center;gap:8px}
+#say.idle{background:#e4e4df;color:#666;font-weight:400;font-size:15px}
+#say .big{background:#161616;color:#ffd400;border-radius:8px;padding:2px 10px;font-size:26px}
+.startbtn{width:100%;display:block;font:inherit;border:0;border-radius:16px;padding:20px 14px;margin-bottom:10px;font-size:22px;font-weight:800;text-align:left}
+.startbtn small{display:block;font-weight:400;font-size:14px;margin-top:2px}
+.sb-top{background:#06c;color:#fff}.sb-bot{background:#a35;color:#fff}
+.dgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.dg{font:inherit;font-size:15px;font-weight:700;background:#fff;border:2px solid #bbb;border-radius:10px;padding:10px 0}
+.dg.in{color:#888;border-style:dashed}
+.dg.last{border-color:#161616;background:#ffd400}
+.startnow{background:#d8ecff;border-radius:12px;padding:8px 10px;margin-bottom:6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.startnow button{font:inherit;font-size:14px;font-weight:700;border:0;border-radius:10px;padding:8px 12px;background:#161616;color:#ffd400}
+.zb{position:absolute;top:4px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:12px;font-weight:800;border-radius:6px;padding:0 5px;color:#fff;line-height:18px}
+.zb.top{background:#06c}.zb.bot{background:#a35}
+.ztag{display:inline-block;border-radius:6px;padding:0 7px;color:#fff;font-weight:800;margin-right:4px}
+.ztag.top{background:#06c}.ztag.bot{background:#a35}
+.done{flex:0 0 auto;font:inherit;font-weight:800;font-size:15px;border:0;border-radius:12px;padding:8px 4px;background:#161616;color:#ffd400;align-self:stretch;flex:0 0 62px;line-height:1.2}
+.done:active{background:#444}
+#snack{position:fixed;left:10px;right:10px;bottom:84px;background:#161616;color:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:9;box-shadow:0 4px 18px #0006}
+#snack button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:8px 14px;background:#ffd400;color:#161616}
+.zrow{display:flex;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.zrow .zd{flex:0 0 52px;font-size:20px;font-weight:800;text-align:center}
+.zrow .zi{flex:1;min-width:0;font-size:13px;color:#555}
+.zrow .zi b{color:#161616;font-size:15px}
+.zt{font:inherit;font-weight:800;font-size:15px;border:2px solid #ccc;background:#fff;border-radius:10px;padding:10px 12px;color:#888}
+.zt.on.top{background:#06c;border-color:#06c;color:#fff}.zt.on.bot{background:#a35;border-color:#a35;color:#fff}
+.gear{font:inherit;font-size:14px;border:1px solid #555;background:#222;color:#ffd400;border-radius:10px;padding:6px 10px;font-weight:700}
+dialog{border:0;border-radius:14px;width:min(380px,92vw);padding:16px}
+</style></head><body>
+<header><span style="display:flex;gap:10px;align-items:center"><a href="./" class="gear" style="text-decoration:none">◀ แมพ</a><span id="ttl">ของบนรถ</span></span><button class="gear" id="gear">⚙ ตั้งค่าบน/ล่าง</button></header>
+
+<div id="say" class="idle">แตะรหัส แล้วจะบอกว่าอยู่ประตูไหน</div>
+<main id="vPick">
+  <p class="hint">แตะรหัสทุกครั้งที่ขึ้นของ 1 ชิ้นต่อ 1 แตะ (ตัวเลขแดง = จำนวนที่ขึ้นแล้ว) ลดทีละชิ้นกด “ถอย”</p>
+  <div id="keys"></div>
+</main>
+
+<main id="vZone" hidden>
+  <p class="hint"><b>ตั้งค่าฝั่งบน / ล่าง</b> แตะเลือกให้แต่ละประตู หรือใช้ตัวช่วยตัดเส้นแบ่ง (เก็บในเครื่องนี้)</p>
+  <div class="startnow" style="flex-wrap:wrap"><span>ประตูตั้งแต่</span><select id="cut" style="font:inherit;font-size:16px;padding:8px;border-radius:8px"></select><span>ลงไปเป็น <b>ล่าง</b></span><button id="cutGo">ใช้</button></div>
+  <div id="zlist"></div>
+  <button class="btn sec" id="zreset" style="margin:8px 0 20px;width:100%">คืนค่าเริ่มต้น (1–15 บน, 22B–29 ล่าง)</button>
+</main>
+
+<main id="vStart" hidden>
+  <p class="hint"><b>เริ่มเดินจากตรงไหน?</b> (เลือกแล้วจะสรุปเรียงตามทางเดินให้)</p>
+  <button class="startbtn sb-top" id="sTop">▲ เริ่มจากบนสุด<small>ประตู 1 เดินลงล่าง</small></button>
+  <button class="startbtn sb-bot" id="sBot">▼ เริ่มจากล่างสุด<small>ประตู 29 เดินขึ้นบน</small></button>
+  <p class="hint" style="margin-top:14px">หรือเลือกประตูที่ยืนอยู่ตอนนี้</p>
+  <div class="dgrid" id="dgrid"></div>
+</main>
+
+<main id="vSum" hidden>
+  <div class="startnow"><span>เริ่มจาก: <b id="startTxt"></b></span><button id="chg">เปลี่ยนจุดเริ่ม</button></div>
+  <div class="bigmap"><svg id="mini" viewBox="0 0 360 64"></svg></div>
+  <div id="plan"></div>
+</main>
+
+<div class="bar" id="barPick">
+  <div class="info"><b id="cnt">0</b> ชิ้น · <span id="kinds">0</span> รหัส</div>
+  <button class="btn undo" id="undo">↶ ถอย</button>
+  <button class="btn sec" id="clr">ล้าง</button>
+  <button class="btn go" id="sum">สรุป ▶</button>
+</div>
+<div class="bar" id="barSum" hidden>
+  <button class="btn undo" id="back">◀ กลับ</button>
+  <button class="btn sec" id="clrAll">ลบทั้งหมด</button>
+  <div class="info" style="text-align:right" id="stopsWrap"><b id="stops">0</b> ประตู</div>
+</div>
+
+<div id="snack" hidden><span id="snackMsg"></span><button id="snackUndo">ย้อนกลับ</button></div>
+<dialog id="dlg"><p id="dmsg"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sec" id="dn">ยกเลิก</button><button class="btn go" id="dy">ล้างเลย</button></div></dialog>
+
+<script>
+const EMBED=[{"d":"1","t":"out","c":["RR"],"p":"PHS-พิษณุโลก","h":"37-PHS","n":""},{"d":"2","t":"out","c":["V"],"p":"ลำปาง","h":"06-NO2","n":""},{"d":"3","t":"out","c":["P"],"p":"เชียงใหม่","h":"07-NO3","n":""},{"d":"4","t":"out","c":["FF","FO"],"p":"นครราชสีมา","h":"02-NE1","n":""},{"d":"5","t":"out","c":["Q"],"p":"เชียงราย","h":"08-NO4","n":""},{"d":"6","t":"out","c":["K"],"p":"บุรีรัมย์","h":"20-NE6","n":""},{"d":"7","t":"out","c":["C"],"p":"CT1-วังน้อย","h":"16 Central","n":""},{"d":"8","t":"out","c":["A"],"p":"ลาซาล","h":"05-LAS","n":""},{"d":"9","t":"sign","c":[],"p":"ป้ายบอกทาง ← โซน LH1","h":"","n":"รอยืนยันว่าเป็นฝั่ง IN"},{"d":"10","t":"in","c":[],"p":"ป้ายบอกทาง โซน LH2 →","h":"","n":""},{"d":"11","t":"out","c":["E"],"p":"พานทอง","h":"19-EA1","n":""},{"d":"12","t":"out","c":["R"],"p":"NO5-พิษณุโลก","h":"17-NO5","n":""},{"d":"13","t":"out","c":["N"],"p":"นครสวรรค์","h":"04-NO1","n":""},{"d":"14","t":"out","c":["BB"],"p":"WNO-วังน้อย","h":"65-WNO","n":""},{"d":"15","t":"out","c":["I"],"p":"อุบลราชธานี","h":"11-NE4","n":""},{"d":"16","t":"in","c":[],"p":"IN BOUND 1","h":"","n":""},{"d":"17","t":"in","c":[],"p":"IN BOUND 2","h":"","n":""},{"d":"18","t":"in","c":[],"p":"IN BOUND 3","h":"","n":""},{"d":"19A","t":"in","c":[],"p":"IN BOUND 4","h":"","n":""},{"d":"19B","t":"in","c":[],"p":"IN BOUND 5","h":"","n":""},{"d":"20","t":"in","c":[],"p":"IN BOUND 6","h":"","n":""},{"d":"21","t":"in","c":[],"p":"IN BOUND 7","h":"","n":""},{"d":"22A","t":"in","c":[],"p":"IN BOUND 8","h":"","n":""},{"d":"22B","t":"out","c":["U"],"p":"ชุมพร","h":"14-SO3","n":"ตรวจตำแหน่งหน้างาน"},{"d":"23","t":"out","c":["J"],"p":"ยโสธร","h":"15-NE5","n":""},{"d":"24A","t":"out","c":["H"],"p":"อุดรธานี","h":"10-NE3","n":"เสาบังรหัสบนป้าย"},{"d":"24B","t":"out","c":["GG"],"p":"KKC-ขอนแก่น","h":"27-KKC","n":""},{"d":"25","t":"out","c":["T"],"p":"หาดใหญ่","h":"12-SO2","n":""},{"d":"26","t":"out","c":["SS","SO","YO","ZO"],"p":"สุราษฎร์ธานี","h":"38-URT","n":""},{"d":"27","t":"out","c":["SK"],"p":"สกลนคร","h":"24-NE7","n":""},{"d":"28","t":"out","c":["B"],"p":"AYU-วังน้อย","h":"23-AYU","n":""},{"d":"29","t":"out","c":["GO"],"p":"NE2-ขอนแก่น","h":"09-NE2","n":""}];
+const ENDPOINT="https://script.google.com/macros/s/AKfycbxCtqZMnZVKEjDUIPpDDHNmNCeunKNU2gzcVWv_KWfThkRU3sMwWTrz42kV-4Gb4nnKtA/exec";
+let DOORS=(()=>{try{const a=JSON.parse(localStorage.getItem("doors"));if(Array.isArray(a)&&a.length)return a}catch(e){}return EMBED})();
+DOORS.sort((x,y)=>x.d.localeCompare(y.d,"en",{numeric:true}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+// รหัส -> ประตู (เฉพาะประตู OUT ที่มีรหัส)
+let codeInfo={},codes=[];
+function buildCodes(){
+  codeInfo={};
+  DOORS.filter(d=>d.t==="out"&&d.c.length).forEach(d=>d.c.forEach(c=>{(codeInfo[c]=codeInfo[c]||[]).push(d)}));
+  codes=Object.keys(codeInfo).sort((a,b)=>parseFloat(codeInfo[a][0].d)-parseFloat(codeInfo[b][0].d)||a.localeCompare(b));
+}
+buildCodes();
+const num=d=>parseInt(d,10);
+// โซน: บน = ประตู 1-15, ล่าง = 22B-29 (ช่วงกลาง 16-22A คือฝั่ง IN/วง)  *สมมติฐาน รอยืนยัน*
+let zones=JSON.parse(localStorage.getItem("zones")||"{}");
+const zoneOf=d=>zones[d]||(num(d)<=15?"top":"bot");
+const saveZ=()=>localStorage.setItem("zones",JSON.stringify(zones));
+let cart=JSON.parse(localStorage.getItem("cart")||"{}"), hist=JSON.parse(localStorage.getItem("hist")||"[]");
+const save=()=>{localStorage.setItem("cart",JSON.stringify(cart));localStorage.setItem("hist",JSON.stringify(hist.slice(-200)))};
+
+function drawKeys(){
+  $("keys").innerHTML=codes.map(c=>{const n=cart[c]||0,d=codeInfo[c][0];
+    return '<button class="k'+(n?" on":"")+'" data-c="'+esc(c)+'"><i class="zb '+zoneOf(d.d)+'">'+(zoneOf(d.d)==="top"?"▲บน":"▼ล่าง")+'</i><b>'+esc(c)+'</b><span>ประตู '+esc(codeInfo[c].map(x=>x.d).join("/"))+'</span>'+(n?'<i class="n">'+n+'</i>':"")+'</button>'}).join("");
+  const total=Object.values(cart).reduce((a,b)=>a+b,0);
+  $("cnt").textContent=total;$("kinds").textContent=Object.keys(cart).length;
+}
+const where=c=>codeInfo[c].map(d=>"ประตู "+d.d+" "+d.p).join(" / ");
+function say(html,idle){const e=$("say");e.className=idle?"idle":"";e.innerHTML=html}
+$("keys").onclick=e=>{const b=e.target.closest(".k");if(!b)return;const c=b.dataset.c;cart[c]=(cart[c]||0)+1;hist.push(c);save();drawKeys();
+  say('<span class="big">'+esc(c)+'</span> → '+esc(where(c))+' · ขึ้นแล้ว <span class="big">'+cart[c]+'</span>');
+  if(navigator.vibrate)navigator.vibrate(15)};
+$("undo").onclick=()=>{const c=hist.pop();if(!c)return;cart[c]=(cart[c]||1)-1;const n=cart[c];if(n<=0)delete cart[c];save();drawKeys();
+  say('↶ ถอย <span class="big">'+esc(c)+'</span> เหลือ '+(n>0?n:0)+' ชิ้น',false)};
+$("clr").onclick=()=>{if(!Object.keys(cart).length)return;$("dmsg").textContent="ล้างของบนรถทั้งหมด เริ่มรอบใหม่?";$("dlg").showModal()};
+$("dn").onclick=()=>$("dlg").close();
+$("dy").onclick=()=>{const wasSum=view==="sum";snap();cart={};hist=[];save();drawKeys();say("เริ่มรอบใหม่ แตะรหัสเพื่อเริ่ม",true);$("dlg").close();if(wasSum){show("pick");snack("ลบทั้งหมดแล้ว")}};
+
+let view="pick",start=JSON.parse(localStorage.getItem("start")||"null"); // {i:index, label}
+function show(v){
+  view=v;
+  $("vPick").hidden=v!=="pick";$("vStart").hidden=v!=="start";$("vSum").hidden=v!=="sum";$("vZone").hidden=v!=="zone";$("say").hidden=v!=="pick";
+  $("barPick").hidden=v!=="pick";$("barSum").hidden=v==="pick";
+  $("clrAll").hidden=v!=="sum";$("snack").hidden=true;
+  $("gear").hidden=v==="zone";
+  $("ttl").textContent=v==="pick"?"ของบนรถ":v==="start"?"เลือกจุดเริ่ม":v==="zone"?"ตั้งค่าบน/ล่าง":"สรุปเส้นทาง";
+  $("stopsWrap").hidden=v!=="sum";
+  if(v==="zone")drawZone();
+  if(v==="start")drawStart();
+  if(v==="sum")plan();
+  scrollTo(0,0);
+}
+function drawStart(){
+  $("dgrid").innerHTML=DOORS.map((d,i)=>'<button class="dg'+(d.t==="out"?"":" in")+(start&&start.i===i?" last":"")+'" data-i="'+i+'">'+esc(d.d)+'</button>').join("");
+}
+function pickStart(i,label){start={i,label};localStorage.setItem("start",JSON.stringify(start));show("sum")}
+$("sTop").onclick=()=>pickStart(0,"บนสุด (ประตู "+DOORS[0].d+")");
+$("sBot").onclick=()=>pickStart(DOORS.length-1,"ล่างสุด (ประตู "+DOORS[DOORS.length-1].d+")");
+$("dgrid").onclick=e=>{const b=e.target.closest(".dg");if(!b)return;const i=+b.dataset.i;pickStart(i,"ประตู "+DOORS[i].d)};
+$("chg").onclick=()=>show("start");
+$("sum").onclick=()=>{if(!Object.keys(cart).length){$("dmsg").textContent="ยังไม่ได้กดรหัสอะไรเลย";$("dy").hidden=true;$("dlg").showModal();return}show("start")};
+$("dlg").addEventListener("close",()=>{$("dy").hidden=false});
+$("back").onclick=()=>show(view==="zone"?"pick":view==="sum"?"pick":"pick");
+
+function plan(){
+  const idx=d=>DOORS.findIndex(x=>x.d===d);
+  const by={};
+  Object.entries(cart).forEach(([c,n])=>{codeInfo[c].forEach(d=>{const x=by[d.d]=by[d.d]||{d,items:[],n:0,i:idx(d.d)};x.items.push([c,n]);x.n+=n})});
+  let left=Object.values(by),pos=start?start.i:0,route=[];
+  while(left.length){ // ไปประตูที่ใกล้ที่สุดก่อน
+    left.sort((a,b)=>Math.abs(a.i-pos)-Math.abs(b.i-pos)||a.i-b.i);
+    const s0=left.shift();route.push(s0);pos=s0.i;
+  }
+  $("startTxt").textContent=start?start.label:"-";
+  const zl=i=>zoneOf(DOORS[i].d);
+  let prevI=start?start.i:0,first=true,h="";
+  route.forEach((s0,k)=>{
+    const dI=s0.i-prevI, n=Math.abs(dI);
+    const step=n===0?(first?"อยู่ตรงนี้เลย":"ประตูเดียวกัน"):(dI>0?"▼ ไปทางล่าง ":"▲ ไปทางบน ")+n+" ประตู";
+    first=false;prevI=s0.i;
+    const z=zl(s0.i);
+    h+='<div class="stop '+z+(k===0?' next':'')+'"><div class="no">'+(k+1)+'</div><div class="door"><b>'+esc(s0.d.d)+'</b><small>'+esc(s0.d.p)+'</small></div><div class="what"><div>'+s0.items.map(([c,n2])=>'<span class="chip">'+esc(c)+(n2>1?" ×"+n2:"")+'</span>').join("")+'</div><div class="go2"><span class="ztag '+z+'">'+(z==="top"?"▲ บน":"▼ ล่าง")+'</span><b>'+step+'</b></div></div><div class="tot">'+s0.n+'</div><button class="done" data-i="'+s0.i+'">✓<br>ส่งแล้ว</button></div>';
+  });
+  $("plan").innerHTML=h;$("stops").textContent=route.length;
+  // แผนที่ย่อ
+  const all=DOORS, n=all.length, x=k=>16+k*(328/(n-1));
+  let s='<line x1="8" y1="34" x2="352" y2="34" stroke="#161616" stroke-width="3"/>';
+  all.forEach((d,k)=>{const hit=by[d.d];
+    s+='<line x1="'+x(k)+'" y1="'+(hit?14:27)+'" x2="'+x(k)+'" y2="34" stroke="'+(hit?"#c33":"#bbb")+'" stroke-width="'+(hit?4:2)+'"/>';
+    if(hit)s+='<circle cx="'+x(k)+'" cy="10" r="8" fill="#ffd400" stroke="#161616" stroke-width="1.5"/><text x="'+x(k)+'" y="14" font-size="9" font-weight="700" text-anchor="middle">'+hit.n+'</text>'});
+  const ia=all.findIndex(d=>d.d==="16"),ib=all.findIndex(d=>d.d==="22B");
+  s+='<rect x="'+(x(ia)-3)+'" y="40" width="'+(x(ib)-x(ia)+3)+'" height="16" rx="6" fill="none" stroke="#e33" stroke-width="2"/><text x="'+((x(ia)+x(ib))/2)+'" y="52" font-size="10" text-anchor="middle" fill="#e33">วง/IN</text>';
+  if(start)s+='<path d="M'+(x(start.i)-6)+' 2 L'+(x(start.i)+6)+' 2 L'+x(start.i)+' 9 Z" fill="#06c"/>';
+  s+='<text x="8" y="60" font-size="10" fill="#555">1 ▲บน</text><text x="352" y="60" font-size="10" text-anchor="end" fill="#555">ล่าง▼ 29</text>';
+  $("mini").innerHTML=s;
+}
+// ---------- ตั้งค่าบน/ล่าง ----------
+$("gear").onclick=()=>show("zone");
+function drawZone(){
+  $("cut").innerHTML=DOORS.map((d,i)=>'<option value="'+i+'">'+esc(d.d)+'</option>').join("");
+  const first=DOORS.findIndex(d=>zoneOf(d.d)==="bot"&&num(d.d)>15);
+  $("cut").value=String(Math.max(0,DOORS.findIndex(d=>d.d==="22B")));
+  $("zlist").innerHTML=DOORS.map(d=>{const z=zoneOf(d.d);
+    return '<div class="zrow"><div class="zd">'+esc(d.d)+'</div><div class="zi"><b>'+esc(d.c.join(" ")||(d.t==="out"?"-":"IN"))+'</b><br>'+esc(d.p)+'</div>'+
+    '<button class="zt top'+(z==="top"?" on":"")+'" data-d="'+esc(d.d)+'" data-z="top">▲ บน</button>'+
+    '<button class="zt bot'+(z==="bot"?" on":"")+'" data-d="'+esc(d.d)+'" data-z="bot">▼ ล่าง</button></div>'}).join("");
+}
+$("zlist").onclick=e=>{const b=e.target.closest(".zt");if(!b)return;zones[b.dataset.d]=b.dataset.z;saveZ();drawZone();drawKeys()};
+$("cutGo").onclick=()=>{const c=+$("cut").value;DOORS.forEach((d,i)=>{zones[d.d]=i>=c?"bot":"top"});saveZ();drawZone();drawKeys()};
+$("zreset").onclick=()=>{zones={};saveZ();drawZone();drawKeys()};
+
+// ---------- ส่งแล้ว / ลบ + ย้อนกลับ ----------
+let undoSnap=null,snackT=0;
+function snap(){undoSnap={cart:JSON.stringify(cart),hist:JSON.stringify(hist),start:JSON.stringify(start)}}
+function snack(msg){$("snackMsg").textContent=msg;$("snack").hidden=false;clearTimeout(snackT);snackT=setTimeout(()=>$("snack").hidden=true,8000)}
+$("snackUndo").onclick=()=>{if(!undoSnap)return;cart=JSON.parse(undoSnap.cart);hist=JSON.parse(undoSnap.hist);start=JSON.parse(undoSnap.start);save();localStorage.setItem("start",JSON.stringify(start));$("snack").hidden=true;drawKeys();plan()};
+$("plan").onclick=e=>{
+  const b=e.target.closest(".done");if(!b)return;
+  const di=+b.dataset.i,d=DOORS[di];
+  snap();
+  d.c.forEach(c=>{delete cart[c]});
+  hist=hist.filter(c=>!d.c.includes(c));
+  start={i:di,label:"ประตู "+d.d+" (ส่งล่าสุด)"};localStorage.setItem("start",JSON.stringify(start));
+  save();drawKeys();
+  if(!Object.keys(cart).length){show("pick");say("ส่งครบทุกประตูแล้ว ✔ เริ่มรอบใหม่ได้เลย",false);snack("ส่งประตู "+d.d+" แล้ว (ครบทั้งหมด)");return}
+  plan();snack("ส่งประตู "+d.d+" แล้ว");
+};
+$("clrAll").onclick=()=>{$("dmsg").textContent="ลบของบนรถทั้งหมด (ส่งครบแล้ว)?";$("dy").hidden=false;$("dlg").showModal()};
+
+drawKeys();
+// ดึงตารางประตูล่าสุดจากเซิร์ฟเวอร์ (ตารางเดียวกับหน้าแมพ)
+(async()=>{
+  try{
+    const r=await fetch(ENDPOINT+"?t="+Date.now(),{cache:"no-store",signal:AbortSignal.timeout(15000)});
+    const j=await r.json();
+    if(Array.isArray(j)&&j.length&&JSON.stringify(j)!==JSON.stringify(DOORS)){
+      DOORS=j;DOORS.sort((x,y)=>x.d.localeCompare(y.d,"en",{numeric:true}));
+      localStorage.setItem("doors",JSON.stringify(j));
+      buildCodes();
+      Object.keys(cart).forEach(c=>{if(!codeInfo[c])delete cart[c]}); // รหัสที่ถูกลบออกจากตาราง
+      save();drawKeys();
+    }
+  }catch(e){}
+})();
+</script></body></html>
